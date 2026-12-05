@@ -1,0 +1,54 @@
+{
+  "sites": {
+    "site-a": {
+      "EVENT_917_041026": {
+        "end_ms": 1791111600000,
+        "cleanup_deadline_ms": 1791068400000,
+        "joined": true,
+        "schedule_decided": true
+      },
+      "EVENT_918_041026": {
+        "end_ms": 1791115200000,
+        "cleanup_deadline_ms": 0,
+        "joined": false,
+        "schedule_decided": false,
+        "refusal": {
+          "operation": "book",
+          "code": "OE-1310",
+          "message": "Insufficient tokens to book Weekend Happy Hour event.",
+          "first_ms": 1790869189155,
+          "last_ms": 1790952412335,
+          "attempts": 6
+        }
+      },
+      "EVENT_919_041026": {
+        "end_ms": 1791118800000,
+        "cleanup_deadline_ms": 0,
+        "joined": false,
+        "schedule_decided": false,
+        "refusal": {
+          "operation": "book",
+          "code": "OE-1310",
+          "message": "Insufficient tokens to book Weekend Happy Hour event.",
+          "first_ms": 1790869189155,
+          "last_ms": 1790952412335,
+          "attempts": 6
+        }
+      },
+      "EVENT_920_041026": {
+        "end_ms": 1791122400000,
+        "cleanup_deadline_ms": 0,
+        "joined": false,
+        "schedule_decided": false,
+        "refusal": {
+          "operation": "book",
+          "code": "OE-1310",
+          "message": "Insufficient tokens to book Weekend Happy Hour event.",
+          "first_ms": 1790869189155,
+          "last_ms": 1790952412335,
+          "attempts": 6
+        }
+      }
+    }
+  }
+}

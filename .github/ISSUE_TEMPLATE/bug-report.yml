@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a reproducible problem with the dashboard
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: Redact serial numbers, IP addresses, API keys, and other personal or private data from logs, configs, and screenshots. Use the security policy for private vulnerability reports.
+  - type: input
+    id: version
+    attributes:
+      label: Dashboard version and platform
+      description: Include the binary version or container tag, OS and architecture.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Mention whether the bug occurs in demo mode or which adapter is in use.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs or configuration excerpt
+      render: text

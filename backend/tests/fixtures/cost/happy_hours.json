@@ -1,0 +1,1 @@
+{"provenance": "Joined and confirmed Happy Hours from a captured state shape, with identifying values replaced.", "events": [{"site": "site-a", "code": "EVENT_901_011126", "joined": true, "end_ms": 1793541600000, "kind": "happy_hour", "start_ms": 1793538000000, "confirmed": true, "cancelled": false}]}

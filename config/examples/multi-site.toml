@@ -1,0 +1,29 @@
+# Full config for two sites with different data sources.
+[[site]]
+id = "example-demo"
+name = "Simulated site"
+
+[[site]]
+id = "example-cloud"
+name = "Example cloud site"
+
+# Each inverter selects its site by ID and has its own telemetry source.
+[[inverter]]
+site = "example-demo"
+id = "demo-inverter"
+name = "Simulated inverter"
+manufacturer = "BESS Dashboard"
+model = "Simulator"
+[inverter.source]
+type = "simulated"
+
+[[inverter]]
+site = "example-cloud"
+id = "cloud-inverter"
+name = "Example cloud inverter"
+manufacturer = "FoxESS"
+model = "Example model"
+[inverter.source]
+type = "foxess_cloud"
+device_sn = "EXAMPLE-FOXESS-SERIAL"
+api_key = "${FOXESS_API_KEY}"

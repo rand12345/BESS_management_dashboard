@@ -1,0 +1,35 @@
+services:
+  dashboard:
+    image: ${BESS_IMAGE:-bess-dashboard:local}
+    build: .
+    user: "${BESS_UID:-65532}:${BESS_GID:-65532}"
+    ports:
+      - "127.0.0.1:${BESS_PORT:-8080}:8080"
+    volumes:
+      - ./config:/config
+      - bess-data:/data
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+
+  influx:
+    image: influxdb:1.8.10
+    profiles: [influx]
+    environment:
+      INFLUXDB_DB: bess
+    volumes:
+      - influx-data:/var/lib/influxdb
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.13.5
+    profiles: [ollama]
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  bess-data:
+  influx-data:
+  ollama-data:

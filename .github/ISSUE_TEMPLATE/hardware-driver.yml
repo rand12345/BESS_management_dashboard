@@ -1,0 +1,30 @@
+name: New hardware driver
+description: Request support for a device or telemetry interface
+title: "Driver: "
+body:
+  - type: input
+    id: hardware
+    attributes:
+      label: Manufacturer and model
+      description: Include the firmware version if known and leave out serial numbers.
+    validations:
+      required: true
+  - type: textarea
+    id: interface
+    attributes:
+      label: Interface and public documentation
+      description: Link public protocol, register map, MQTT topic or API docs, if available.
+    validations:
+      required: true
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Measurements and control needed
+      description: Describe observable values and identify any scheduler writes separately.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification and fixture provenance
+      description: Explain what you can test. Redact real API captures and label unverified samples.

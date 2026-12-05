@@ -1,0 +1,30 @@
+[Unit]
+Description=BESS Management Dashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=bess
+Group=bess
+WorkingDirectory=/var/lib/bess-dashboard
+EnvironmentFile=-/etc/bess-dashboard/.env
+ExecStart=/usr/local/bin/bess-dashboard --config /etc/bess-dashboard/config.toml --data-dir /var/lib/bess-dashboard run
+Restart=on-failure
+TimeoutStopSec=15s
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/bess-dashboard /var/lib/bess-dashboard
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

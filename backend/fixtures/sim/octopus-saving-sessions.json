@@ -1,0 +1,263 @@
+{
+ "account": {
+  "tokenBalance": 1,
+  "joinedEvents": [
+   {
+    "eventId": 4911
+   },
+   {
+    "eventId": 5143
+   },
+   {
+    "eventId": 5178
+   },
+   {
+    "eventId": 5246
+   },
+   {
+    "eventId": 5661
+   },
+   {
+    "eventId": 5698
+   },
+   {
+    "eventId": 5731
+   },
+   {
+    "eventId": 5764
+   },
+   {
+    "eventId": 5833
+   },
+   {
+    "eventId": 5866
+   },
+   {
+    "eventId": 5932
+   },
+   {
+    "eventId": 5933
+   },
+   {
+    "eventId": 6170
+   },
+   {
+    "eventId": 6134
+   },
+   {
+    "eventId": 6236
+   },
+   {
+    "eventId": 6269
+   },
+   {
+    "eventId": 6472
+   },
+   {
+    "eventId": 6607
+   },
+   {
+    "eventId": 6640
+   },
+   {
+    "eventId": 6673
+   },
+   {
+    "eventId": 6706
+   }
+  ]
+ },
+ "events": [
+  {
+   "id": 6335,
+   "code": "EVENT_902_200926",
+   "startAt": "2026-09-20T10:00:00+00:00",
+   "endAt": "2026-09-20T11:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6336,
+   "code": "EVENT_903_200926",
+   "startAt": "2026-09-20T11:00:00+00:00",
+   "endAt": "2026-09-20T12:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6337,
+   "code": "EVENT_904_200926",
+   "startAt": "2026-09-20T12:00:00+00:00",
+   "endAt": "2026-09-20T13:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6406,
+   "code": "EVENT_905_200926",
+   "startAt": "2026-09-20T13:00:00+00:00",
+   "endAt": "2026-09-20T14:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6439,
+   "code": "EVENT_906_210926",
+   "startAt": "2026-09-21T17:00:00+00:00",
+   "endAt": "2026-09-21T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6472,
+   "code": "EVENT_907_220926",
+   "startAt": "2026-09-22T17:00:00+00:00",
+   "endAt": "2026-09-22T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6505,
+   "code": "EVENT_908_240926",
+   "startAt": "2026-09-24T17:00:00+00:00",
+   "endAt": "2026-09-24T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6574,
+   "code": "EVENT_913_250926",
+   "startAt": "2026-09-25T17:00:00+00:00",
+   "endAt": "2026-09-25T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6538,
+   "code": "EVENT_909_270926",
+   "startAt": "2026-09-27T10:00:00+00:00",
+   "endAt": "2026-09-27T11:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6539,
+   "code": "EVENT_910_270926",
+   "startAt": "2026-09-27T11:00:00+00:00",
+   "endAt": "2026-09-27T12:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6540,
+   "code": "EVENT_911_270926",
+   "startAt": "2026-09-27T12:00:00+00:00",
+   "endAt": "2026-09-27T13:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6541,
+   "code": "EVENT_912_270926",
+   "startAt": "2026-09-27T13:00:00+00:00",
+   "endAt": "2026-09-27T14:00:00+00:00",
+   "status": "DONE",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6607,
+   "code": "EVENT_914_280926",
+   "startAt": "2026-09-28T17:00:00+00:00",
+   "endAt": "2026-09-28T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6640,
+   "code": "EVENT_915_300926",
+   "startAt": "2026-09-30T17:00:00+00:00",
+   "endAt": "2026-09-30T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6673,
+   "code": "EVENT_916_011026",
+   "startAt": "2026-10-01T17:00:00+00:00",
+   "endAt": "2026-10-01T18:00:00+00:00",
+   "status": "DONE",
+   "eventType": "TURN_DOWN",
+   "capacityStatus": null,
+   "devEvent": false
+  },
+  {
+   "id": 6706,
+   "code": "EVENT_917_041026",
+   "startAt": "2026-10-04T10:00:00+00:00",
+   "endAt": "2026-10-04T11:00:00+00:00",
+   "status": "UPCOMING",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": "AVAILABLE",
+   "devEvent": false
+  },
+  {
+   "id": 6707,
+   "code": "EVENT_918_041026",
+   "startAt": "2026-10-04T11:00:00+00:00",
+   "endAt": "2026-10-04T12:00:00+00:00",
+   "status": "UPCOMING",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": "AVAILABLE",
+   "devEvent": false
+  },
+  {
+   "id": 6708,
+   "code": "EVENT_919_041026",
+   "startAt": "2026-10-04T12:00:00+00:00",
+   "endAt": "2026-10-04T13:00:00+00:00",
+   "status": "UPCOMING",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": "AVAILABLE",
+   "devEvent": false
+  },
+  {
+   "id": 6709,
+   "code": "EVENT_920_041026",
+   "startAt": "2026-10-04T13:00:00+00:00",
+   "endAt": "2026-10-04T14:00:00+00:00",
+   "status": "UPCOMING",
+   "eventType": "WEEKEND_HAPPY_HOUR",
+   "capacityStatus": "AVAILABLE",
+   "devEvent": false
+  }
+ ],
+ "_provenance": "Captured Saving Sessions response shape, with account identifier redacted and event codes replaced."
+}

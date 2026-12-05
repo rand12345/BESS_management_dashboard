@@ -1,0 +1,28 @@
+# Full config for Axle VPP event visibility with a FoxESS Cloud inverter.
+[[site]]
+id = "example-site"
+name = "Example VPP site"
+
+[site.vpp]
+# Associate this site with its FoxESS device and Axle account.
+foxess_device_sn = "EXAMPLE-FOXESS-SERIAL"
+foxess_api_key = "${FOXESS_API_KEY}"
+axle_api_key = "${AXLE_API_KEY}"
+# Positive power limits in watts and SoC bounds in percent.
+charge_power_w = 2500.0
+discharge_power_w = 2500.0
+min_soc_pct = 30.0
+max_soc_pct = 85.0
+# Leave removal policy disabled. The Axle events endpoint only reads events.
+remove_event_after_use = false
+
+[[inverter]]
+site = "example-site"
+id = "example-inverter"
+name = "Example inverter"
+manufacturer = "FoxESS"
+model = "Example model"
+[inverter.source]
+type = "foxess_cloud"
+device_sn = "EXAMPLE-FOXESS-SERIAL"
+api_key = "${FOXESS_API_KEY}"

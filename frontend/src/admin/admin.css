@@ -1,0 +1,34 @@
+.admin-page { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.admin-page > .section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.admin-page .section-heading { flex-shrink: 0; }
+.admin-page .section-heading h2 { font-size: var(--type-md); overflow-wrap: anywhere; }
+.sign-in-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 8px; }
+.sign-in-filters > .mantine-Group-root { flex: 1 1 280px; min-width: 0; }
+.sign-in-list { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; }
+.sign-in-row { height: 52px; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: start; padding: 4px 8px; border: 0; border-bottom: 1px solid var(--border-color, var(--surface-sunken)); background: transparent; color: var(--text-primary); }
+.sign-in-row > * { max-width: 100%; }
+.admin-list { flex: 1; min-height: 0; }
+.admin-row { height: 110px; display: flex; flex-direction: column; justify-content: center; gap: 4px; border-bottom: 1px solid var(--border-color, var(--surface-sunken)); }
+.admin-row > div { min-width: 0; }
+.admin-row strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 12px; }
+.admin-editor-heading { display: flex; flex-direction: column; gap: 8px; }
+.admin-fields { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1; }
+.admin-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.admin-editor-actions { flex-shrink: 0; }
+.admin-secret { padding: 4px 0; }
+.admin-secret .mantine-Group-root { gap: 0; }
+.admin-secret .mantine-Button-root { padding-inline: 4px; }
+.admin-editor [role="alert"] { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .admin-page { gap: 8px; }
+  .admin-page .section { padding: 12px; }
+  .admin-page .section-heading { gap: 4px; }
+  .admin-page .section-heading .mantine-Group-root { flex-wrap: nowrap; }
+  .admin-editor { gap: 8px; }
+  .admin-fields { gap: 8px; }
+}
+.admin-secret .mantine-Group-root { flex-wrap: wrap; }
+.admin-fields > *, .admin-secret, .admin-pair > * { min-width: 0; max-width: 100%; }
+.admin-editor label, .admin-editor .mantine-Text-root { overflow-wrap: anywhere; }
+.admin-secret .mantine-PasswordInput-input { width: 100%; }

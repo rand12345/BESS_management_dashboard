@@ -1,0 +1,1156 @@
+# Sources: backend/src/adapters/{ws_api,rest_api,admin,octopus_integration}.rs
+# This describes explicit routes. Axum also automatically serves HEAD for GET,
+# and CORS middleware handles preflight OPTIONS. Static assets use a fallback.
+openapi: 3.1.0
+info:
+  title: BESS Management Dashboard API
+  version: 0.1.0
+  description: |
+    Access comes from the configured open or network mode. Open mode assigns
+    admin. Network mode can assign admin using the TCP peer CIDR, and a trusted
+    loopback proxy can supply an optional Cloudflare Access JWT for scoped access.
+    A site read operation accepts a reader with the given site in scope.
+    Scope failures can appear as 404. Demo mode rejects mutations. Shadow mode
+    disables topology, Octopus and FoxESS control writes. The operation-level
+    x-required-role field specifies the handler access requirement.
+servers:
+  - url: /
+security:
+  - {}
+  - CloudflareAccess: []
+paths:
+  /api:
+    get:
+      operationId: "apiRoot"
+      summary: "Reserved API root"
+      description: "Reserved API root"
+      x-required-role: "Any caller"
+      responses:
+        "404": {"description": "Reserved API root"}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/health:
+    get:
+      operationId: "health"
+      summary: "Read process liveness"
+      description: "Read process liveness"
+      x-required-role: "Any caller"
+      responses:
+        "200": {"description": "Read process liveness", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Health"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/instance:
+    get:
+      operationId: "instance"
+      summary: "Read instance mode and exposure state"
+      description: "Read instance mode and exposure state"
+      x-required-role: "Any caller"
+      responses:
+        "200": {"description": "Read instance mode and exposure state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Instance"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/me:
+    get:
+      operationId: "getMe"
+      summary: "Read the effective request identity and scope"
+      description: "Read the effective request identity and scope"
+      x-required-role: "Any caller"
+      responses:
+        "200": {"description": "Read the effective request identity and scope", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Me"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants:
+    get:
+      operationId: "listPlants"
+      summary: "List plants"
+      description: "List plants Access requires any caller, filtered to visible sites."
+      x-required-role: "Any caller, filtered to visible sites"
+      responses:
+        "200": {"description": "List plants", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Plant"}}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    post:
+      operationId: "createPlant"
+      summary: "Create a plant"
+      description: "Create a plant Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/PlantInput"}
+      responses:
+        "201": {"description": "Create a plant", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Plant"}}}}
+        "400": {"description": "Invalid source or JSON.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "409": {"description": "Plant ID already exists.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    post:
+      operationId: "updatePlant"
+      summary: "Update plant name and metadata"
+      description: "Update plant name and metadata Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/PlantUpdate"}
+      responses:
+        "200": {"description": "Update plant name and metadata", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Plant"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "500": {"description": "Could not save configuration."}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "400": {"description": "Invalid JSON syntax.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    delete:
+      operationId: "deletePlant"
+      summary: "Delete a plant and its configured devices"
+      description: "Delete a plant and its configured devices Access requires admin."
+      x-required-role: "Admin"
+      responses:
+        "204": {"description": "Delete a plant and its configured devices"}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "500": {"description": "Could not save configuration."}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/alert-rules:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getAlertRules"
+      summary: "Read editable alert rules"
+      description: "Read editable alert rules Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      responses:
+        "200": {"description": "Read editable alert rules", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/AlertRule"}}}}}
+        "403": {"description": "Read-only caller."}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    put:
+      operationId: "putAlertRules"
+      summary: "Replace alert rules"
+      description: "Replace alert rules Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type": "array", "items": {"$ref": "#/components/schemas/AlertRuleInput"}}
+      responses:
+        "200": {"description": "Replace alert rules", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/AlertRule"}}}}}
+        "400": {"description": "Invalid channel or malformed JSON.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/vpp:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getVpp"
+      summary: "Read VPP settings with masked keys"
+      description: "Read VPP settings with masked keys Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "200": {"description": "Read VPP settings with masked keys", "content": {"application/json": {"schema": {"anyOf": [{"$ref": "#/components/schemas/Vpp"}, {"type": "null"}]}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    put:
+      operationId: "putVpp"
+      summary: "Replace VPP settings, or disable with null"
+      description: "Replace VPP settings, or disable with null Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"anyOf": [{"$ref": "#/components/schemas/VppInput"}, {"type": "null"}]}
+      responses:
+        "200": {"description": "Replace VPP settings, or disable with null", "content": {"application/json": {"schema": {"anyOf": [{"$ref": "#/components/schemas/Vpp"}, {"type": "null"}]}}}}
+        "400": {"description": "Invalid settings or malformed JSON.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/foxess-settings:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getFoxessSettings"
+      summary: "Read settings and groups for the first controllable inverter"
+      description: "Read settings and groups for the first controllable inverter Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "200": {"description": "Read settings and groups for the first controllable inverter", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FoxessSettings"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "409": {"description": "No controllable inverter.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "502": {"description": "Scheduler adapter read failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/foxess-scheduler/flag:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    post:
+      operationId: "setSchedulerFlag"
+      summary: "Set the live scheduler flag"
+      description: "Set the live scheduler flag Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/SchedulerFlag"}
+      responses:
+        "200": {"description": "Set the live scheduler flag", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SchedulerMutation"}}}}
+        "400": {"description": "Invalid scheduler request or group conflict.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "No controllable inverter.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "The scheduler adapter operation failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/foxess-scheduler/groups:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    put:
+      operationId: "upsertSchedulerGroup"
+      summary: "Append or replace a live scheduler group"
+      description: "Append or replace a live scheduler group Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/SchedulerGroupUpsert"}
+      responses:
+        "200": {"description": "Append or replace a live scheduler group", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SchedulerMutation"}}}}
+        "400": {"description": "Invalid scheduler request or group conflict.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "No controllable inverter.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "The scheduler adapter operation failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    delete:
+      operationId: "deleteSchedulerGroup"
+      summary: "Delete the exact matching live scheduler group"
+      description: "Delete the exact matching live scheduler group Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/FoxessScheduleGroupInput"}
+      responses:
+        "200": {"description": "Delete the exact matching live scheduler group", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SchedulerMutation"}}}}
+        "400": {"description": "Invalid scheduler request or group conflict.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "No controllable inverter.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "The scheduler adapter operation failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/octopus/events:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getOctopusEvents"
+      summary: "Read cached energy provider events and automation decisions"
+      description: "Read cached energy provider events and automation decisions Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      parameters:
+        - {"name": "allow_unconfigured", "in": "query", "description": "Return 204 when no provider is configured.", "schema": {"type": "boolean", "default": false}}
+      responses:
+        "200": {"description": "Read cached energy provider events and automation decisions", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OctopusEvents"}}}}
+        "204": {"description": "Energy provider is unconfigured and allow_unconfigured was requested."}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "Energy provider is not configured.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "Events are unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/octopus/policy:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    put:
+      operationId: "putOctopusPolicy"
+      summary: "Set auto-join and dry-run policy"
+      description: "Set auto-join and dry-run policy Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/OctopusPolicy"}
+      responses:
+        "200": {"description": "Set auto-join and dry-run policy", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OctopusPolicy"}}}}
+        "400": {"description": "Invalid policy body.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/octopus/integration:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getOctopusIntegration"
+      summary: "Read connection, health and credential source"
+      description: "Read connection, health and credential source Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "200": {"description": "Read connection, health and credential source", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OctopusIntegration"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/octopus/settings:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    put:
+      operationId: "putOctopusSettings"
+      summary: "Change Octopus identifiers or polling settings"
+      description: "Change Octopus identifiers or polling settings Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/OctopusSettingsInput"}
+      responses:
+        "200": {"description": "Change Octopus identifiers or polling settings", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Saved"}}}}
+        "400": {"description": "Invalid account, MPAN, cadence or request.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/octopus/api-key:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    put:
+      operationId: "putOctopusKey"
+      summary: "Validate and replace the stored Octopus key"
+      description: "Validate and replace the stored Octopus key Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/OctopusKeyInput"}
+      responses:
+        "200": {"description": "Validate and replace the stored Octopus key", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Saved"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save Octopus settings or credentials.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "Secret store unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "400": {"description": "Invalid credential or account identifiers.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "Octopus rejected the given credential.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "429": {"description": "Octopus validation rate limit exceeded.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    delete:
+      operationId: "deleteOctopusKey"
+      summary: "Clear the stored Octopus key"
+      description: "Clear the stored Octopus key Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      responses:
+        "200": {"description": "Clear the stored Octopus key", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Saved"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save Octopus settings or credentials.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "Secret store unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/octopus:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    post:
+      operationId: "setupOctopus"
+      summary: "Connect an Octopus account in dry run"
+      description: "Connect an Octopus account in dry run Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/OctopusSetupInput"}
+      responses:
+        "200": {"description": "Connect an Octopus account in dry run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OctopusSaved"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save Octopus settings or credentials.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "Secret store unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "400": {"description": "Invalid credential or account identifiers.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "Octopus rejected the given credential.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "429": {"description": "Octopus validation rate limit exceeded.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "409": {"description": "Already configured.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    delete:
+      operationId: "disconnectOctopus"
+      summary: "Disconnect Octopus and clear its stored key"
+      description: "Disconnect Octopus and clear its stored key Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      responses:
+        "200": {"description": "Disconnect Octopus and clear its stored key", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OctopusSaved"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save Octopus settings or credentials.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "Secret store unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/money-breaker/reset:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    post:
+      operationId: "resetMoneyBreaker"
+      summary: "Reset a site money breaker"
+      description: "Reset a site money breaker Access requires admin or site_owner with write access to the site."
+      x-required-role: "Admin or site_owner with write access to the site"
+      responses:
+        "200": {"description": "Reset a site money breaker", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MoneyBreaker"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "409": {"description": "Breaker reset unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/axle/events:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getAxleEvents"
+      summary: "Read upcoming and active Axle events"
+      description: "Read upcoming and active Axle events Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "200": {"description": "Read upcoming and active Axle events", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AxleEvents"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/devices:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "plantDevices"
+      summary: "List devices at a plant"
+      description: "List devices at a plant Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "200": {"description": "List devices at a plant", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Device"}}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/analysis:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "plantAnalysis"
+      summary: "Reserved historical analysis endpoint"
+      description: "Reserved historical analysis endpoint Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "501": {"description": "Reserved historical analysis endpoint"}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/report:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "plantReport"
+      summary: "Build the plant report"
+      description: "Build the plant report Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      parameters: [{"name": "from_ms", "in": "query", "description": "Defaults to 24 hours before to_ms.", "schema": {"type": "integer", "format": "int64", "description": "Unix milliseconds."}}, {"name": "to_ms", "in": "query", "description": "Defaults to current time.", "schema": {"type": "integer", "format": "int64", "description": "Unix milliseconds."}}, {"name": "format", "in": "query", "schema": {"type": "string", "enum": ["", "json", "csv"], "default": "json"}}, {"name": "narrative", "in": "query", "description": "Request optional text generation.", "schema": {"type": "boolean", "default": false}}]
+      responses:
+        "200": {"description": "Report in the requested format.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PlantReport"}}, "text/csv": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not construct the CSV attachment.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "400": {"description": "Invalid identifier or time range.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "History is unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "History query failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/plants/{id}/energy/today:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Site ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "energyToday"
+      summary: "Read counters and faults since local midnight"
+      description: "Read counters and faults since local midnight Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      responses:
+        "200": {"description": "Read counters and faults since local midnight", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SiteEnergyToday"}}}}
+        "400": {"description": "Invalid identifier or time range.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "History is unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "History query failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/history:
+    get:
+      operationId: "historySeries"
+      summary: "Query downsampled telemetry"
+      description: "Query downsampled telemetry Access requires admin or caller with read access to the site."
+      x-required-role: "Admin or caller with read access to the site"
+      parameters: [{"name": "site", "in": "query", "required": true, "description": "Site ID.", "schema": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_.-]+$"}}, {"name": "battery", "in": "query", "description": "Battery ID within the site.", "schema": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_.-]+$"}}, {"name": "fields", "in": "query", "required": true, "description": "Comma-separated telemetry fields.", "schema": {"type": "string", "pattern": "^[A-Za-z0-9_]{1,64}(,[A-Za-z0-9_]{1,64})*$"}}, {"name": "from_ms", "in": "query", "description": "Defaults to 24 hours before to_ms.", "schema": {"type": "integer", "format": "int64", "description": "Unix milliseconds."}}, {"name": "to_ms", "in": "query", "description": "Defaults to current time.", "schema": {"type": "integer", "format": "int64", "description": "Unix milliseconds."}}, {"name": "window_s", "in": "query", "description": "Bucket duration in seconds.", "schema": {"type": "integer", "minimum": 0, "default": 60}}]
+      responses:
+        "200": {"description": "Query downsampled telemetry", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/SeriesPoint"}}}}}
+        "400": {"description": "Invalid identifier or time range.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "History is unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "History query failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/devices:
+    get:
+      operationId: "allDevices"
+      summary: "List assigned devices and visible orphans"
+      description: "List assigned devices and visible orphans Access requires any caller, filtered to visible sites."
+      x-required-role: "Any caller, filtered to visible sites"
+      responses:
+        "200": {"description": "List assigned devices and visible orphans", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Device"}}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/alerts:
+    get:
+      operationId: "listAlerts"
+      summary: "Read persisted alert transitions"
+      description: "Read persisted alert transitions Access requires any caller, filtered to visible sites."
+      x-required-role: "Any caller, filtered to visible sites"
+      parameters: [{"name": "site", "in": "query", "description": "Restrict to a visible site.", "schema": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_.-]+$"}}, {"name": "severity", "in": "query", "description": "Exact severity label.", "schema": {"type": "string"}}, {"name": "active", "in": "query", "description": "True for raises or false for clears.", "schema": {"type": "boolean"}}, {"name": "from_ms", "in": "query", "description": "Defaults to 24 hours before to_ms.", "schema": {"type": "integer", "format": "int64", "description": "Unix milliseconds."}}, {"name": "to_ms", "in": "query", "description": "Defaults to current time.", "schema": {"type": "integer", "format": "int64", "description": "Unix milliseconds."}}]
+      responses:
+        "200": {"description": "Read persisted alert transitions", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Alert"}}}}}
+        "400": {"description": "Invalid identifier or time range.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "501": {"description": "History is unavailable.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "503": {"description": "History query failed.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/models:
+    get:
+      operationId: "listModels"
+      summary: "Read model maps"
+      description: "Read model maps Access requires admin."
+      x-required-role: "Admin"
+      responses:
+        "200": {"description": "Read model maps", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/ModelMap"}}}}}
+        "403": {"description": "Admin required."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/models/{name}:
+    parameters: [{"name": "name", "in": "path", "required": true, "description": "Model-map name.", "schema": {"type": "string"}}]
+    put:
+      operationId: "putModel"
+      summary: "Replace or create a model map"
+      description: "Replace or create a model map Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/ModelMap"}
+      responses:
+        "200": {"description": "Replace or create a model map"}
+        "201": {"description": "Map created."}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "400": {"description": "Invalid JSON syntax.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    delete:
+      operationId: "deleteModel"
+      summary: "Delete a model map"
+      description: "Delete a model map Access requires admin."
+      x-required-role: "Admin"
+      responses:
+        "204": {"description": "Delete a model map"}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/inverters/{id}/source:
+    parameters: [{"name": "id", "in": "path", "required": true, "description": "Inverter ID.", "schema": {"type": "string"}}]
+    get:
+      operationId: "getSource"
+      summary: "Read an assigned inverter source with secrets masked"
+      description: "Read an assigned inverter source with secrets masked Access requires admin."
+      x-required-role: "Admin"
+      responses:
+        "200": {"description": "Read an assigned inverter source with secrets masked", "content": {"application/json": {"schema": {"anyOf": [{"$ref": "#/components/schemas/DataSource"}, {"type": "null"}]}}}}
+        "403": {"description": "Admin required."}
+        "404": {"description": "Resource absent or outside the caller’s scope."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    put:
+      operationId: "putSource"
+      summary: "Replace an assigned inverter source"
+      description: "Replace an assigned inverter source Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/DataSource"}
+      responses:
+        "200": {"description": "Replace an assigned inverter source", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DataSource"}}}}
+        "400": {"description": "Invalid source or malformed JSON.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Resource absent or outside the caller’s scope.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save configuration.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/admin/users:
+    get:
+      operationId: "listUsers"
+      summary: "List configured users and Access sync availability"
+      description: "List configured users and Access sync availability Access requires admin."
+      x-required-role: "Admin"
+      responses:
+        "200": {"description": "List configured users and Access sync availability", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Users"}}}}
+        "404": {"description": "Admin-only endpoint."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+    put:
+      operationId: "putUsers"
+      summary: "Replace users and attempt configured policy sync"
+      description: "Replace users and attempt configured policy sync Access requires admin."
+      x-required-role: "Admin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/UsersInput"}
+      responses:
+        "200": {"description": "Replace users and attempt configured policy sync", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UsersSaved"}}}}
+        "400": {"description": "Invalid users or malformed JSON.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "404": {"description": "Admin-only endpoint.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "500": {"description": "Could not save users.toml.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Forbidden by role, browser origin policy or the read-only demo guard.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "415": {"description": "Expected application/json.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "422": {"description": "JSON does not match the input schema.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /api/admin/sign-ins:
+    get:
+      operationId: "listSignIns"
+      summary: "Read access history, capped at 1000 events"
+      description: "Read access history, capped at 1000 events Access requires admin."
+      x-required-role: "Admin"
+      parameters: [{"name": "days", "in": "query", "description": "Lookback days, clamped to 1 through 365.", "schema": {"type": "integer", "format": "int64", "default": 30}}]
+      responses:
+        "200": {"description": "Read access history, capped at 1000 events", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignIns"}}}}
+        "400": {"description": "Invalid query."}
+        "404": {"description": "Admin-only endpoint."}
+        "503": {"description": "Access history unavailable."}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+  /ws:
+    get:
+      operationId: "websocketUpgrade"
+      summary: "Upgrade to the WebSocket telemetry stream"
+      description: "Upgrade to the WebSocket telemetry stream Access requires any caller, filtered to visible sites."
+      x-required-role: "Any caller, filtered to visible sites"
+      parameters: [{"name": "Connection", "in": "header", "required": true, "description": "Include the upgrade token.", "schema": {"type": "string"}}, {"name": "Upgrade", "in": "header", "required": true, "schema": {"type": "string", "const": "websocket"}}, {"name": "Sec-WebSocket-Version", "in": "header", "required": true, "schema": {"type": "string", "const": "13"}}, {"name": "Sec-WebSocket-Key", "in": "header", "required": true, "schema": {"type": "string"}}]
+      responses:
+        "101": {"description": "Upgrade to the WebSocket telemetry stream"}
+        "400": {"description": "Invalid upgrade headers.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "403": {"description": "Disallowed origin.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "426": {"description": "Upgrade required.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+        "421": {"$ref": "#/components/responses/InvalidHost"}
+      externalDocs:
+        url: "websocket.md"
+        description: "WebSocket frames and payloads."
+components:
+  securitySchemes:
+    CloudflareAccess:
+      type: "apiKey"
+      in: "header"
+      name: "Cf-Access-Jwt-Assertion"
+      description: "Optional verified identity on the trusted loopback proxy path. Administrative access is derived from the peer policy."
+  responses:
+    InvalidHost:
+      description: "Invalid or disallowed Host header."
+      content:
+        text/plain:
+          schema: {"type": "string"}
+  schemas:
+    Health:
+      type: "object"
+      required: ["status"]
+      properties:
+        status: {"type": "string", "const": "ok"}
+    Instance:
+      type: "object"
+      required: ["demo", "auth_mode", "open_access_warning"]
+      properties:
+        demo: {"type": "boolean"}
+        auth_mode: {"type": "string", "enum": ["open", "network"]}
+        open_access_warning: {"type": "boolean"}
+    Me:
+      type: "object"
+      required: ["role", "email", "sites", "ingress"]
+      properties:
+        role: {"type": "string", "enum": ["admin", "site_owner", "read_only"]}
+        email: {"type": ["string", "null"]}
+        sites: {"type": "array", "items": {"type": "string"}}
+        ingress: {"type": "string", "enum": ["loopback", "admin_network", "other"]}
+    SiteMeta:
+      type: "object"
+      properties:
+        country: {"type": "string", "default": ""}
+        city: {"type": "string", "default": ""}
+        commissioned: {"type": "string", "default": ""}
+        system_size_kwp: {"type": "number", "default": 0}
+    Plant:
+      type: "object"
+      required: ["id", "name", "status", "country", "city", "commissioned", "system_size_kwp", "today_yield_kwh", "total_yield_kwh", "inverter_count"]
+      properties:
+        id: {"type": "string"}
+        name: {"type": "string"}
+        status: {"type": ["string", "null"]}
+        country: {"type": "string"}
+        city: {"type": "string"}
+        commissioned: {"type": "string"}
+        system_size_kwp: {"type": ["number", "null"]}
+        today_yield_kwh: {"type": ["number", "null"]}
+        total_yield_kwh: {"type": ["number", "null"]}
+        inverter_count: {"type": "integer", "minimum": 0}
+    Device:
+      type: "object"
+      required: ["id", "plant", "name", "sn", "category", "communication", "status", "soc_pct", "grid", "assigned"]
+      properties:
+        id: {"type": "string"}
+        plant: {"type": "string"}
+        name: {"type": "string"}
+        sn: {"type": "string"}
+        category: {"type": "string"}
+        communication: {"type": "string"}
+        status: {"type": "string"}
+        soc_pct: {"type": ["number", "null"]}
+        grid: {"type": ["string", "null"]}
+        assigned: {"type": "boolean"}
+        parent_inverter: {"type": "string"}
+        control_supported: {"type": "boolean", "description": "Present for inverters. True when the telemetry source type has a registered scheduler adapter."}
+    DataSource:
+      oneOf: [{"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "const": "simulated"}}}, {"type": "object", "required": ["type", "device_sn", "api_key"], "properties": {"type": {"type": "string", "const": "foxess_cloud"}, "device_sn": {"type": "string"}, "api_key": {"type": "string", "description": "Environment reference in config. Redacted as *** on reads."}, "poll_ms": {"type": ["integer", "null"], "minimum": 0}, "pv_source": {"type": "string", "enum": ["strings", "meter2"], "default": "strings"}}}, {"type": "object", "required": ["type", "host", "port", "map"], "properties": {"type": {"type": "string", "const": "modbus_tcp"}, "host": {"type": "string"}, "port": {"type": "integer", "minimum": 0, "maximum": 65535}, "unit": {"type": "integer", "minimum": 0, "maximum": 255, "default": 1}, "map": {"type": "string"}}}, {"type": "object", "required": ["type", "host", "port", "base_topic", "map"], "properties": {"type": {"type": "string", "const": "mqtt"}, "host": {"type": "string"}, "port": {"type": "integer", "minimum": 0, "maximum": 65535}, "base_topic": {"type": "string"}, "map": {"type": "string"}, "stale_after_secs": {"type": ["integer", "null"], "minimum": 1, "description": "MQTT field age limit in seconds. Defaults to three polling intervals with a minimum of 30 seconds."}, "username": {"type": ["string", "null"]}, "password": {"type": ["string", "null"]}}}]
+    BatteryInput:
+      type: "object"
+      required: ["id", "name", "manufacturer", "model", "source"]
+      properties:
+        id: {"type": "string"}
+        name: {"type": "string"}
+        manufacturer: {"type": "string"}
+        model: {"type": "string"}
+        source: {"$ref": "#/components/schemas/DataSource"}
+    InverterInput:
+      type: "object"
+      required: ["id", "name", "manufacturer", "model", "source"]
+      properties:
+        id: {"type": "string"}
+        name: {"type": "string"}
+        manufacturer: {"type": "string"}
+        model: {"type": "string"}
+        source: {"$ref": "#/components/schemas/DataSource"}
+        batteries: {"type": "array", "items": {"$ref": "#/components/schemas/BatteryInput"}, "default": []}
+    PlantInput:
+      type: "object"
+      required: ["id", "name"]
+      properties:
+        id: {"type": "string"}
+        name: {"type": "string"}
+        meta: {"$ref": "#/components/schemas/SiteMeta"}
+        inverters: {"type": "array", "items": {"$ref": "#/components/schemas/InverterInput"}}
+    PlantUpdate:
+      type: "object"
+      required: ["name"]
+      properties:
+        name: {"type": "string"}
+        meta: {"$ref": "#/components/schemas/SiteMeta"}
+    Alert:
+      type: "object"
+      required: ["id", "plant", "device_sn", "severity", "code", "message", "recorded_at", "active"]
+      properties:
+        id: {"type": "string"}
+        plant: {"type": "string"}
+        device_sn: {"type": "string"}
+        severity: {"type": "string"}
+        code: {"type": "string"}
+        message: {"type": "string"}
+        recorded_at: {"type": "integer", "minimum": 0, "description": "Unix seconds."}
+        active: {"type": "boolean"}
+    AlertRuleInput:
+      type: "object"
+      required: ["id", "name", "trigger"]
+      properties:
+        id: {"type": "string"}
+        name: {"type": "string"}
+        enabled: {"type": "boolean", "default": true}
+        trigger: {"$ref": "#/components/schemas/AlertTrigger"}
+        channels: {"type": "array", "items": {"$ref": "#/components/schemas/AlertChannel"}, "default": []}
+    AlertRule:
+      type: "object"
+      required: ["id", "name", "enabled", "trigger", "channels"]
+      properties:
+        id: {"type": "string"}
+        name: {"type": "string"}
+        enabled: {"type": "boolean"}
+        trigger: {"$ref": "#/components/schemas/AlertTrigger"}
+        channels: {"type": "array", "items": {"$ref": "#/components/schemas/AlertChannel"}}
+    AlertTrigger:
+      oneOf: [{"type": "object", "required": ["type", "pct"], "properties": {"type": {"type": "string", "const": "soc_low"}, "pct": {"type": "number"}}}, {"type": "object", "required": ["type", "minutes"], "properties": {"type": {"type": "string", "const": "offline"}, "minutes": {"type": "integer", "minimum": 0}}}, {"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "const": "fault"}}}]
+    AlertChannel:
+      oneOf: [{"type": "object", "required": ["type", "number"], "properties": {"type": {"type": "string", "const": "whats_app"}, "number": {"type": "string"}}}, {"type": "object", "required": ["type", "address"], "properties": {"type": {"type": "string", "const": "email"}, "address": {"type": "string"}}}, {"type": "object", "required": ["type", "url"], "properties": {"type": {"type": "string", "const": "webhook"}, "url": {"type": "string"}}}]
+    VppInput:
+      type: "object"
+      required: ["foxess_device_sn", "foxess_api_key", "axle_api_key", "charge_power_w", "discharge_power_w", "min_soc_pct", "max_soc_pct"]
+      properties:
+        foxess_device_sn: {"type": "string"}
+        foxess_api_key: {"type": "string"}
+        axle_api_key: {"type": "string"}
+        charge_power_w: {"type": "number", "minimum": 0}
+        discharge_power_w: {"type": "number", "minimum": 0}
+        min_soc_pct: {"type": "number", "minimum": 0, "maximum": 100}
+        max_soc_pct: {"type": "number", "minimum": 0, "maximum": 100}
+        remove_event_after_use: {"type": "boolean", "default": false}
+    Vpp:
+      allOf: [{"$ref": "#/components/schemas/VppInput"}, {"type": "object", "required": ["foxess_api_key", "axle_api_key", "remove_event_after_use"], "properties": {"foxess_api_key": {"type": "string", "const": "***"}, "axle_api_key": {"type": "string", "const": "***"}, "remove_event_after_use": {"type": "boolean"}}}]
+    FoxessScheduleGroupInput:
+      type: "object"
+      required: ["start_hour", "start_minute", "end_hour", "end_minute", "work_mode"]
+      properties:
+        start_hour: {"type": "integer", "minimum": 0, "maximum": 23}
+        start_minute: {"type": "integer", "minimum": 0, "maximum": 59}
+        end_hour: {"type": "integer", "minimum": 0, "maximum": 23}
+        end_minute: {"type": "integer", "minimum": 0, "maximum": 59}
+        work_mode: {"type": "string"}
+        force_power_w: {"type": ["number", "null"]}
+        target_soc_pct: {"type": ["number", "null"]}
+        min_soc_on_grid_pct: {"type": ["number", "null"]}
+        max_soc_pct: {"type": ["number", "null"]}
+    FoxessScheduleGroup:
+      type: "object"
+      required: ["start_hour", "start_minute", "end_hour", "end_minute", "work_mode", "force_power_w", "target_soc_pct", "min_soc_on_grid_pct", "max_soc_pct", "temporary"]
+      properties:
+        start_hour: {"type": "integer", "minimum": 0, "maximum": 23}
+        start_minute: {"type": "integer", "minimum": 0, "maximum": 59}
+        end_hour: {"type": "integer", "minimum": 0, "maximum": 23}
+        end_minute: {"type": "integer", "minimum": 0, "maximum": 59}
+        work_mode: {"type": "string"}
+        force_power_w: {"type": ["number", "null"]}
+        target_soc_pct: {"type": ["number", "null"]}
+        min_soc_on_grid_pct: {"type": ["number", "null"]}
+        max_soc_pct: {"type": ["number", "null"]}
+        temporary: {"type": "boolean"}
+    FoxessSettings:
+      type: "object"
+      required: ["work_mode", "scheduler_enabled", "max_group_count", "default_filler_group_present", "groups"]
+      properties:
+        work_mode: {"type": "string"}
+        scheduler_enabled: {"type": "boolean"}
+        max_group_count: {"type": "integer", "minimum": 0}
+        default_filler_group_present: {"type": "boolean"}
+        groups: {"type": "array", "items": {"$ref": "#/components/schemas/FoxessScheduleGroup"}}
+    SchedulerFlag:
+      type: "object"
+      required: ["enabled"]
+      properties:
+        enabled: {"type": "boolean"}
+    SchedulerMutation:
+      type: "object"
+      required: ["applied"]
+      properties:
+        applied: {"type": "boolean"}
+    SchedulerGroupUpsert:
+      type: "object"
+      required: ["replacement"]
+      properties:
+        original: {"anyOf": [{"$ref": "#/components/schemas/FoxessScheduleGroupInput"}, {"type": "null"}]}
+        replacement: {"$ref": "#/components/schemas/FoxessScheduleGroupInput"}
+    OctopusPolicy:
+      type: "object"
+      required: ["auto_join", "dry_run"]
+      properties:
+        auto_join: {"type": "boolean"}
+        dry_run: {"type": "boolean"}
+      additionalProperties: false
+    OctopusCredits:
+      type: "object"
+      required: ["token_balance", "updated_at_ms"]
+      properties:
+        token_balance: {"type": "integer", "minimum": 0}
+        updated_at_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+    OctopusHealth:
+      type: "object"
+      required: ["last_ok_ms", "last_error_ms", "last_poll_ms", "next_poll_ms", "last_error", "consecutive_failures"]
+      properties:
+        last_ok_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+        last_error_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+        last_poll_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+        next_poll_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+        last_error: {"type": ["string", "null"]}
+        consecutive_failures: {"type": "integer", "minimum": 0}
+    OctopusIntegration:
+      type: "object"
+      required: ["configured", "api_key", "account_number", "supply_point", "auto_join", "dry_run", "include_dev_events", "poll_ms_effective", "timezone", "health", "credits", "can_edit"]
+      properties:
+        configured: {"type": "boolean"}
+        api_key: {"type": "string", "enum": ["missing", "store", "environment"]}
+        account_number: {"type": ["string", "null"]}
+        supply_point: {"type": ["string", "null"]}
+        auto_join: {"type": "boolean"}
+        dry_run: {"type": "boolean"}
+        include_dev_events: {"type": "boolean"}
+        poll_ms_effective: {"type": "integer", "minimum": 0}
+        timezone: {"type": "string"}
+        health: {"$ref": "#/components/schemas/OctopusHealth"}
+        credits: {"anyOf": [{"$ref": "#/components/schemas/OctopusCredits"}, {"type": "null"}]}
+        can_edit: {"type": "boolean"}
+    OctopusKeyInput:
+      type: "object"
+      required: ["api_key"]
+      properties:
+        api_key: {"type": "string", "writeOnly": true}
+      additionalProperties: false
+    OctopusSettingsInput:
+      type: "object"
+      properties:
+        include_dev_events: {"type": ["boolean", "null"]}
+        poll_ms: {"type": ["integer", "null"], "minimum": 900000, "maximum": 86400000}
+        account_number: {"type": ["string", "null"], "pattern": "^A-[0-9A-F]{8}$"}
+        supply_point: {"type": ["string", "null"], "pattern": "^[0-9]{13}$"}
+      additionalProperties: false
+    OctopusSetupInput:
+      type: "object"
+      required: ["api_key", "account_number", "supply_point"]
+      properties:
+        api_key: {"type": "string", "writeOnly": true}
+        account_number: {"type": "string", "pattern": "^A-[0-9A-F]{8}$"}
+        supply_point: {"type": "string", "pattern": "^[0-9]{13}$"}
+      additionalProperties: false
+    Saved:
+      type: "object"
+      required: ["saved"]
+      properties:
+        saved: {"type": "boolean", "const": true}
+    OctopusSaved:
+      type: "object"
+      required: ["saved", "restart_required"]
+      properties:
+        saved: {"type": "boolean", "const": true}
+        restart_required: {"type": "boolean", "const": false}
+    MoneyBreaker:
+      type: "object"
+      required: ["armed", "tripped", "reason", "tripped_at_ms", "paid_kwh", "paid_cost_gbp", "meter_source"]
+      properties:
+        armed: {"type": "boolean"}
+        tripped: {"type": "boolean"}
+        reason: {"type": ["string", "null"]}
+        tripped_at_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+        paid_kwh: {"type": "number"}
+        paid_cost_gbp: {"type": "number"}
+        meter_source: {"type": ["string", "null"], "enum": ["grid_consumption", "grid_consumption_power"]}
+    ScheduleIntent:
+      oneOf: [{"type": "object", "required": ["type", "kind"], "properties": {"type": {"type": "string", "const": "no_action"}, "kind": {"type": "string", "enum": ["free_electricity", "saving_session_turn_down", "saving_session_turn_up", "weekend_happy_hour", "import_incentive", "export_incentive", "demand_turn_down", "demand_turn_up"]}}}, {"type": "object", "required": ["type", "start_hour", "start_minute", "end_hour", "end_minute", "work_mode", "fd_pwr", "fd_soc", "min_soc_on_grid", "max_soc"], "properties": {"type": {"type": "string", "const": "group"}, "start_hour": {"type": "integer", "minimum": 0, "maximum": 23}, "start_minute": {"type": "integer", "minimum": 0, "maximum": 59}, "end_hour": {"type": "integer", "minimum": 0, "maximum": 23}, "end_minute": {"type": "integer", "minimum": 0, "maximum": 59}, "work_mode": {"type": "string", "enum": ["SelfUse", "Feedin", "Backup", "ForceCharge", "ForceDischarge"]}, "fd_pwr": {"type": ["number", "null"]}, "fd_soc": {"type": ["number", "null"]}, "min_soc_on_grid": {"type": ["number", "null"]}, "max_soc": {"type": ["number", "null"]}}}]
+    OctopusRefusal:
+      type: "object"
+      required: ["operation", "code", "message", "first_ms", "last_ms", "attempts"]
+      properties:
+        operation: {"type": "string"}
+        code: {"type": "string"}
+        message: {"type": "string"}
+        first_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        last_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        attempts: {"type": "integer", "minimum": 0}
+    OctopusEvent:
+      type: "object"
+      required: ["code", "name", "start_ms", "end_ms", "kind", "provider", "upstream_confirmed", "joined", "octopus_confirmed", "capacity_status", "reward_points_per_kwh", "finished", "intended_action", "will_change_inverter"]
+      properties:
+        code: {"type": "string"}
+        name: {"type": "string"}
+        start_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        end_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        kind: {"type": "string", "enum": ["free_electricity", "saving_session_turn_down", "saving_session_turn_up", "weekend_happy_hour", "import_incentive", "export_incentive", "demand_turn_down", "demand_turn_up"]}
+        joined: {"type": "boolean"}
+        octopus_confirmed: {"type": "boolean", "description": "Legacy Octopus participant observation."}
+        provider: {"type": "string", "description": "Registered energy provider type."}
+        upstream_confirmed: {"type": "boolean", "description": "Confirmation supplied by upstream event evidence. Octopus Free Electricity listings are intrinsically confirmed."}
+        capacity_status: {"type": "string", "enum": ["available", "low", "full", "unknown"]}
+        reward_points_per_kwh: {"type": ["integer", "null"], "format": "int64"}
+        finished: {"type": "boolean"}
+        intended_action: {"anyOf": [{"$ref": "#/components/schemas/ScheduleIntent"}, {"type": "null"}]}
+        will_change_inverter: {"type": "boolean"}
+        intent_error: {"type": "string"}
+        refusal: {"$ref": "#/components/schemas/OctopusRefusal"}
+        write_failure: {"type": "string"}
+    OctopusEvents:
+      type: "object"
+      required: ["provider", "control_supported", "timezone", "credits", "dry_run", "auto_join", "policy_warnings", "policy_notices", "money_breaker", "events"]
+      properties:
+        provider: {"type": "string"}
+        control_supported: {"type": "boolean", "description": "Whether this site has a controllable inverter."}
+        timezone: {"type": "string"}
+        credits: {"anyOf": [{"$ref": "#/components/schemas/OctopusCredits"}, {"type": "null"}]}
+        dry_run: {"type": "boolean"}
+        auto_join: {"type": "boolean"}
+        scheduler_wipe_warnings: {"type": "array", "items": {"type": "string"}}
+        policy_warnings: {"type": "array", "items": {"type": "string"}}
+        policy_notices: {"type": "array", "items": {"type": "string"}}
+        money_breaker: {"$ref": "#/components/schemas/MoneyBreaker"}
+        events: {"type": "array", "items": {"$ref": "#/components/schemas/OctopusEvent"}}
+    AxleEvent:
+      type: "object"
+      required: ["start_ms", "end_ms", "direction", "opted_out", "state", "updated_at_ms"]
+      properties:
+        start_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        end_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        direction: {"type": "string", "enum": ["import", "export"]}
+        opted_out: {"type": "boolean"}
+        state: {"type": "string", "enum": ["upcoming", "active", "ended"]}
+        updated_at_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+    AxleEvents:
+      type: "object"
+      required: ["configured", "events", "error"]
+      properties:
+        configured: {"type": "boolean"}
+        events: {"type": "array", "items": {"$ref": "#/components/schemas/AxleEvent"}}
+        error: {"type": ["string", "null"]}
+    SiteEnergyToday:
+      type: "object"
+      required: ["site", "timezone", "day_start_ms", "as_of_ms", "grid_consumption_kwh", "solar_generation_kwh", "inverter_generation_kwh", "fault_count"]
+      properties:
+        site: {"type": "string"}
+        timezone: {"type": "string"}
+        day_start_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        as_of_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        grid_consumption_kwh: {"type": ["number", "null"]}
+        solar_generation_kwh: {"type": ["number", "null"]}
+        inverter_generation_kwh: {"type": ["number", "null"]}
+        fault_count: {"type": "integer", "minimum": 0}
+    SeriesPoint:
+      type: "object"
+      required: ["t", "v"]
+      properties:
+        t: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        v: {"type": "array", "items": {"type": ["number", "null"]}, "description": "Values in requested field order."}
+    ReportField:
+      type: "object"
+      required: ["classification", "unit", "delta", "min", "max", "mean", "last", "count"]
+      properties:
+        classification: {"type": "string", "enum": ["cumulative", "instantaneous"]}
+        unit: {"type": "string"}
+        delta: {"type": ["number", "null"]}
+        min: {"type": ["number", "null"]}
+        max: {"type": ["number", "null"]}
+        mean: {"type": ["number", "null"]}
+        last: {"type": ["number", "null"]}
+        count: {"type": "integer", "minimum": 0}
+    CostCoverage:
+      type: "object"
+      required: ["present", "expected", "meter", "foxess", "priced"]
+      properties:
+        present: {"type": "integer", "minimum": 0}
+        expected: {"type": "integer", "minimum": 0}
+        meter: {"type": "integer", "minimum": 0}
+        foxess: {"type": "integer", "minimum": 0}
+        priced: {"type": "integer", "minimum": 0}
+    CostReport:
+      type: "object"
+      required: ["connected", "period_label", "tariff_name", "offpeak_window", "assumed", "imp", "exp", "load", "pv", "chg", "dis", "imp_off", "imp_offpeak_or_free", "dis_peak", "load_peak", "solar_used", "battery_peak_kwh", "battery_peak_share", "offpeak_share", "rate_changed", "happy_hour_kwh", "happy_hours", "saving_sessions", "slots", "glitches", "coverage"]
+      properties:
+        connected: {"type": "boolean"}
+        period_label: {"type": "string"}
+        tariff_name: {"type": "string"}
+        offpeak_window: {"type": "string"}
+        assumed: {"type": "boolean"}
+        imp: {"type": "number"}
+        exp: {"type": "number"}
+        load: {"type": "number"}
+        pv: {"type": "number"}
+        chg: {"type": "number"}
+        dis: {"type": "number"}
+        imp_off: {"type": "number"}
+        imp_offpeak_or_free: {"type": "number"}
+        dis_peak: {"type": "number"}
+        load_peak: {"type": "number"}
+        solar_used: {"type": "number"}
+        battery_peak_kwh: {"type": "number"}
+        battery_peak_share: {"type": "number"}
+        offpeak_share: {"type": "number"}
+        baseline_p: {"type": "number"}
+        actual_p: {"type": "number"}
+        saving_p: {"type": "number"}
+        solar_value_p: {"type": "number"}
+        battery_value_p: {"type": "number"}
+        happy_hour_value_p: {"type": "number"}
+        saving_pct: {"type": "number"}
+        average_p: {"type": "number"}
+        off_rate: {"type": "number"}
+        peak_rate: {"type": "number"}
+        rate_changed: {"type": "boolean"}
+        happy_hour_kwh: {"type": "number"}
+        happy_hours: {"type": "integer", "minimum": 0}
+        saving_sessions: {"type": "integer", "minimum": 0}
+        slots: {"type": "integer", "minimum": 0}
+        glitches: {"type": "integer", "minimum": 0}
+        coverage: {"$ref": "#/components/schemas/CostCoverage"}
+    PlantReport:
+      type: "object"
+      required: ["plant", "from_ms", "to_ms", "stats", "alert_counts", "narrative"]
+      properties:
+        plant: {"type": "string"}
+        from_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        to_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        stats: {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/ReportField"}}
+        alert_counts: {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+        narrative: {"type": ["string", "null"]}
+        cost: {"$ref": "#/components/schemas/CostReport"}
+    RegSpec:
+      type: "object"
+      required: ["field", "address"]
+      properties:
+        field: {"type": "string"}
+        address: {"type": "integer", "minimum": 0, "maximum": 65535}
+        kind: {"type": "string", "enum": ["u16", "i16", "u32", "i32"], "default": "u16"}
+        scale: {"type": "number", "default": 1}
+    TopicSpec:
+      type: "object"
+      required: ["field", "topic"]
+      properties:
+        field: {"type": "string"}
+        topic: {"type": "string"}
+        scale: {"type": "number", "default": 1}
+        pointer: {"type": ["string", "null"]}
+        agg: {"type": "string", "enum": ["value", "min", "max", "max_abs", "count_truthy", "any_truthy"], "default": "value"}
+        times: {"type": ["string", "null"]}
+        offset: {"type": "number", "default": 0}
+        map: {"type": "object", "additionalProperties": {"type": "number"}}
+        default: {"type": ["number", "null"]}
+    ModelMap:
+      type: "object"
+      properties:
+        registers: {"type": "array", "items": {"$ref": "#/components/schemas/RegSpec"}}
+        topics: {"type": "array", "items": {"$ref": "#/components/schemas/TopicSpec"}}
+    UserInput:
+      type: "object"
+      required: ["email", "role"]
+      properties:
+        email: {"type": "string"}
+        role: {"type": "string", "enum": ["admin", "site_owner", "read_only"]}
+        sites: {"type": "array", "items": {"type": "string"}, "default": []}
+    User:
+      type: "object"
+      required: ["email", "role", "sites"]
+      properties:
+        email: {"type": "string"}
+        role: {"type": "string", "enum": ["admin", "site_owner", "read_only"]}
+        sites: {"type": "array", "items": {"type": "string"}}
+    Users:
+      type: "object"
+      required: ["users", "cf_sync_enabled"]
+      properties:
+        users: {"type": "array", "items": {"$ref": "#/components/schemas/User"}}
+        cf_sync_enabled: {"type": "boolean"}
+    UsersInput:
+      type: "object"
+      required: ["users"]
+      properties:
+        users: {"type": "array", "items": {"$ref": "#/components/schemas/UserInput"}}
+    UsersSaved:
+      type: "object"
+      required: ["saved", "cf_synced"]
+      properties:
+        saved: {"type": "boolean"}
+        cf_synced: {"type": "boolean"}
+        cf_note: {"type": "string"}
+    AccessUser:
+      type: "object"
+      required: ["email", "role", "sites", "last_seen_ms", "ip", "country"]
+      properties:
+        email: {"type": "string"}
+        role: {"type": ["string", "null"], "enum": ["admin", "site_owner", "read_only"]}
+        sites: {"type": "array", "items": {"type": "string"}}
+        last_seen_ms: {"type": ["integer", "null"], "format": "int64", "description": "Unix milliseconds."}
+        ip: {"type": ["string", "null"]}
+        country: {"type": ["string", "null"]}
+    SignIn:
+      type: "object"
+      required: ["time_ms", "email", "outcome", "ip", "country", "user_agent"]
+      properties:
+        time_ms: {"type": "integer", "format": "int64", "description": "Unix milliseconds."}
+        email: {"type": "string"}
+        outcome: {"type": "string"}
+        ip: {"type": "string"}
+        country: {"type": "string"}
+        user_agent: {"type": "string"}
+    SignIns:
+      type: "object"
+      required: ["users", "sign_ins", "truncated"]
+      properties:
+        users: {"type": "array", "items": {"$ref": "#/components/schemas/AccessUser"}}
+        sign_ins: {"type": "array", "items": {"$ref": "#/components/schemas/SignIn"}}
+        truncated: {"type": "boolean"}

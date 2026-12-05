@@ -1,0 +1,35 @@
+# PROVENANCE: Synthetic site-policy fixture for the offline simulator.
+[server]
+ws_addr = "127.0.0.1:0"
+
+[[site]]
+id = "site-a"
+name = "Site A"
+
+[site.octopus]
+api_key = ""
+account_number = "A-EXAMPLE"
+supply_point = "${OCTOPUS_SIM_MPAN}"
+auto_join = false
+dry_run = true
+charge_power_w = 10500.0
+discharge_power_w = 10000.0
+target_soc_pct = 100.0
+discharge_floor_soc_pct = 40.0
+timezone = "Europe/London"
+
+[site.octopus.actions]
+saving_session_turn_down = "force_discharge"
+
+[[inverter]]
+site = "site-a"
+id = "inverter-1"
+name = "Inverter 1"
+manufacturer = "FoxESS"
+model = "Example"
+
+[[inverter]]
+id = "inverter-2"
+name = "Inverter 2"
+manufacturer = "FoxESS"
+model = "Example"

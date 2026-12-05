@@ -1,0 +1,18 @@
+.cost-performance { flex: none; min-width: 0; }
+.cost-performance h2 { font-size: var(--type-md); margin: 0 0 4px; }
+.cost-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cost-kpis .kpi { height: auto; min-height: 62px; min-width: 0; padding: 8px; background: var(--surface-raised); border-radius: 6px; }
+.cost-kpis .kpi-value { font-size: 17px; overflow-wrap: anywhere; }
+.cost-kpis .muted, .cost-kpis .kpi-delta, .cost-provenance { font-size: 11px; }
+.cost-provenance { margin: 5px 0 0; line-height: 1.3; }
+.report-body:has(.cost-performance) { gap: 8px; }
+@media (max-width: 600px) {
+  .cost-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .cost-kpis .kpi { padding: 5px 7px; }
+  .reports-page .report-filters > .mantine-Button-root { grid-column: auto; align-self: end; }
+  .cost-kpis .kpi-value { font-size: 14px; }
+  .report-body:has(.cost-performance) .report-kpis { grid-auto-rows: 80px; }
+  .report-body:has(.cost-performance) .report-kpi .kpi { height: 80px; padding: 8px; }
+  .report-body:has(.cost-performance) .report-missing { margin: 0; font-size: 11px; }
+  .report-body:has(.cost-performance) .report-alerts { font-size: 11px; }
+}

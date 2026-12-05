@@ -1,0 +1,18 @@
+# path-glob:POSIX extended regex. A match must cover the flagged value.
+# Use * within a path component and ** across components.
+
+# Default administrator network and a CIDR prefix-masking test.
+docs/configuration.md:100\.64\.0\.0/10
+backend/src/adapters/auth.rs:100\.64\.0\.0/10([^0-9/]|$)
+backend/src/adapters/auth.rs:"100\.127\.255\.255/10"
+
+# Epoch milliseconds in a CSV first column, JSON timestamp fields and row arrays.
+backend/fixtures/sim/site-a-telemetry-5min.csv:^[0-9]{13},
+backend/fixtures/sim/octopus-state-legacy.json:"(end|cleanup_deadline|first|last)_ms":[[:space:]]*[0-9]{13}([,}]|$)
+backend/tests/fixtures/cost/happy_hours.json:"(start|end)_ms":[[:space:]]*[0-9]{13}([,}]|$)
+backend/tests/fixtures/cost/telemetry_30m.json:\[[0-9]{13},
+
+# Synthetic account numbers exercising Octopus's strict wire format.
+backend/src/adapters/octopus.rs:"A-0000001[1]"
+backend/src/adapters/octopus_integration_tests.rs:"A-000000(0a|1[123])"
+backend/src/app/octopus_isolation_tests.rs:"A-0000001[1]"

@@ -1,0 +1,45 @@
+# Build outputs
+target/
+node_modules/
+dist*/
+*.tsbuildinfo
+*.log
+/frontend/playwright-report/
+/frontend/test-results/
+/data/
+
+# Local configuration, runtime state and credentials
+config.toml
+users.toml
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+**/config/*
+!config/examples/
+!config/examples/*
+*.local
+*.local.*
+site-secrets.toml
+octopus-state.json
+octopus-state.*.json
+*-state.json
+*-state.*.json
+/state.json
+/backend/state.json
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+state/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

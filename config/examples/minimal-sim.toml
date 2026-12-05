@@ -1,0 +1,31 @@
+# BESS Dashboard example. This site generates local sample telemetry.
+# Replace the simulated device with your own when you are ready.
+[server]
+ws_addr = "127.0.0.1:8080"
+poll_ms = 1000
+# ui_dir = "../frontend/dist"  # relative to this config file
+
+[auth]
+mode = "open"
+# For network mode, set admin_cidrs to the networks that may administer the dashboard.
+# admin_cidrs = ["192.0.2.0/24"]
+# trust_loopback_proxy = true  # only when using a trusted identity proxy on loopback
+
+[history]
+backend = "sqlite"
+path = "history.db"  # relative to the data directory
+retention_days = 400
+
+[[site]]
+id = "demo"
+name = "Simulated site"
+
+[[inverter]]
+site = "demo"
+id = "simulator"
+name = "Simulated inverter"
+manufacturer = "BESS Dashboard"
+model = "Simulator"
+
+[inverter.source]
+type = "simulated"

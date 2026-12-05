@@ -1,0 +1,302 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: stable
+
+jobs:
+  pii-gate:
+    # Only Windows matrix legs contain the quoted Windows label.
+    runs-on: &ci_runner >-
+      ${{ contains(toJSON(matrix), '"windows-latest"') && 'windows-latest' ||
+          fromJSON((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+            github.actor != 'dependabot[bot]' && vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        shell: bash
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          cd "$RUNNER_TEMP"
+          case "$RUNNER_OS/$RUNNER_ARCH" in
+            macOS/ARM64) platform=darwin_arm64 ;;
+            Linux/ARM64) platform=linux_arm64 ;;
+            Linux/X64) platform=linux_x64 ;;
+            *) echo "Unsupported gitleaks platform: $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
+          esac
+          archive="gitleaks_${GITLEAKS_VERSION}_${platform}.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
+          curl -fsSLO "$base/$archive"
+          curl -fsSLO "$base/$checksums"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            grep -F " $archive" "$checksums" | shasum -a 256 -c -
+          else
+            grep -F " $archive" "$checksums" | sha256sum -c -
+          fi
+          tar -xzf "$archive" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: bash scripts/pii-gate.sh --history --range HEAD
+      - run: bash scripts/pii-gate.test.sh
+      - run: bash scripts/check-binary-paths.test.sh
+      - run: bash scripts/rewrite-archive-links.test.sh
+      - run: bash scripts/check-links.sh
+
+  rust:
+    strategy:
+      matrix:
+        os: &ci_os ${{ fromJSON(vars.CI_WINDOWS == 'false' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
+    runs-on: *ci_runner
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      # The baseline has existing rustfmt differences outside the release changes.
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --all-features
+      - run: cargo doc --locked --no-deps --all-features
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+      - if: runner.os != 'Windows'
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
+        with:
+          version: 0.16.0
+      - name: Build Linux musl targets
+        if: runner.os != 'Windows'
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          if ! cargo zigbuild --version >/dev/null 2>&1; then
+            cargo install cargo-zigbuild --locked --version 0.23.0 --root "$RUNNER_TEMP/cargo-zigbuild"
+            export PATH="$RUNNER_TEMP/cargo-zigbuild/bin:$PATH"
+          fi
+          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
+            bash ../scripts/release-rustflags.sh cargo zigbuild --locked --release --bin bess-dashboard --target "$target"
+            bash ../scripts/check-binary-paths.sh "target/$target/release/bess-dashboard"
+          done
+      - if: runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-test-binary
+          path: backend/target/x86_64-unknown-linux-musl/release/bess-dashboard
+          if-no-files-found: error
+
+  soak:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    runs-on: *ci_runner
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - env:
+          BESS_SOAK_SHARD: ${{ matrix.shard }}/5
+        run: >-
+          cargo test --locked --release --all-features --bin bess-dashboard -- --ignored --exact --show-output
+          sim::harness::tests::s8_ten_seed_thirty_day_soak_has_no_invariant_violation
+
+  frontend:
+    runs-on: *ci_runner
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-ui
+          path: frontend/dist/
+          if-no-files-found: error
+
+  smoke:
+    needs: frontend
+    strategy:
+      matrix:
+        os: *ci_os
+    runs-on: *ci_runner
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-ui
+          path: frontend/dist
+      - if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - name: Build release executable
+        working-directory: backend
+        env:
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: cargo build --locked --release --bin bess-dashboard
+      - if: runner.os != 'Windows'
+        run: bash scripts/smoke.sh backend/target/release/bess-dashboard
+      - if: runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-linux-release
+          path: backend/target/release/bess-dashboard
+          if-no-files-found: error
+      - name: Lint the Windows installer and smoke script
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
+          $findings = @(
+            Invoke-ScriptAnalyzer -Path packaging/windows/install.ps1 -Severity Error,Warning
+            Invoke-ScriptAnalyzer -Path scripts/smoke.ps1 -Severity Error,Warning
+          )
+          if ($findings.Count) { $findings | Format-List; exit 1 }
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/smoke.ps1 -Binary backend/target/release/bess-dashboard.exe -TestService
+
+  e2e:
+    needs: smoke
+    runs-on: *ci_runner
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-linux-release
+          path: backend/target/release
+      - run: chmod +x ../backend/target/release/bess-dashboard
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            npm exec -- playwright install --with-deps chromium
+          else
+            npm exec -- playwright install chromium
+          fi
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-test-results
+          path: frontend/test-results
+
+  docker:
+    runs-on: *ci_runner
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the container
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE_NAME: ${{ vars.IMAGE_NAME || 'bess-dashboard' }}
+        run: |
+          if [[ ! "$IMAGE_NAME" =~ ^[a-z0-9]+([._-][a-z0-9]+)*$ ]]; then
+            echo '::error::Invalid IMAGE_NAME repository variable' >&2
+            exit 1
+          fi
+          owner=$(printf '%s' "$OWNER" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/$owner/$IMAGE_NAME:ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          container="bess-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cleanup() {
+            docker rm -fv "$container" >/dev/null 2>&1 || true
+            docker image rm "$image" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker build --platform linux/amd64 --build-arg "BESS_GIT_SHA=$GITHUB_SHA" -t "$image" .
+          docker run -d --name "$container" --platform linux/amd64 -p 127.0.0.1::8080 "$image"
+          docker cp "$container:/usr/local/bin/bess-dashboard" "$RUNNER_TEMP/bess-dashboard"
+          bash scripts/check-binary-paths.sh "$RUNNER_TEMP/bess-dashboard"
+          origin="http://$(docker port "$container" 8080/tcp)"
+          bash scripts/smoke.sh --url "$origin"
+          curl -fsS "$origin/api/instance" | jq -e '.open_access_warning'
+          docker exec "$container" /usr/local/bin/bess-dashboard healthcheck
+          docker exec "$container" bess-dashboard backup --to /data/backup.db
+          docker cp "$container:/data/backup.db" "$RUNNER_TEMP/backup.db"
+          python3 - "$RUNNER_TEMP/backup.db" <<'PY'
+          import sqlite3
+          import sys
+
+          with sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True) as db:
+              assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+          PY
+          for _ in {1..15}; do
+            if [[ $(docker inspect --format '{{.State.Health.Status}}' "$container") == healthy ]]; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' "$container")" = healthy
+          docker stop --time 12 "$container"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = 0
+
+  install-linux:
+    needs: rust
+    runs-on: *ci_runner
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer-test-binary
+          path: installer-test
+      - env:
+          DOCKER_DEFAULT_PLATFORM: linux/amd64
+        run: |
+          if ! docker image inspect debian:stable-slim >/dev/null 2>&1; then
+            trap 'docker image rm debian:stable-slim >/dev/null 2>&1 || true' EXIT
+          fi
+          chmod +x installer-test/bess-dashboard
+          bash packaging/linux/test-install.sh installer-test/bess-dashboard

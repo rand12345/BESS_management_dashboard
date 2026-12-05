@@ -1,0 +1,34 @@
+# Full config for a Modbus TCP inverter. The addresses below illustrate the
+# register-map format. Use the register documentation for your own hardware.
+[[site]]
+id = "example-site"
+name = "Example site"
+
+[[inverter]]
+site = "example-site"
+id = "example-inverter"
+name = "Example Modbus inverter"
+manufacturer = "Example vendor"
+model = "Example model"
+
+[inverter.source]
+type = "modbus_tcp"
+# IP literal, TCP port, device unit ID, and map name.
+host = "192.0.2.10"
+port = 502
+unit = 1
+map = "example-inverter"
+
+# Example unsigned, one-register PV power in watts.
+[[models.example-inverter.registers]]
+field = "pv_power_w"
+address = 0
+kind = "u16"
+scale = 1.0
+
+# Example signed, two-register AC power in units of 10 W, high word first.
+[[models.example-inverter.registers]]
+field = "inverter_power_w"
+address = 1
+kind = "i32"
+scale = 10.0

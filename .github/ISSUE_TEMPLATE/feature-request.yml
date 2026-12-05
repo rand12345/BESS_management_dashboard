@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose a dashboard or API improvement
+title: "Feature: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact on deployments or equipment
+      description: Describe any changes to configuration, permissions, or live control.

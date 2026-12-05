@@ -1,0 +1,48 @@
+# Full config for a simulated inverter and a separately polled MQTT BMS.
+[[site]]
+id = "example-site"
+name = "Example site"
+
+[[inverter]]
+site = "example-site"
+id = "example-inverter"
+name = "Example inverter"
+manufacturer = "Example vendor"
+model = "Example inverter model"
+[inverter.source]
+type = "simulated"
+
+# Attach the battery to the parent inverter within the same site.
+[[battery]]
+site = "example-site"
+inverter = "example-inverter"
+id = "example-battery"
+name = "Example BMS"
+manufacturer = "Example vendor"
+model = "Example BMS model"
+[battery.source]
+type = "mqtt"
+host = "192.0.2.20"
+port = 1883
+# The adapter subscribes to base_topic/topic for each field mapping.
+base_topic = "example/bms"
+map = "example-bms"
+# Optional. Defaults to three polling intervals with a minimum of 30 seconds.
+# Expiry is tracked independently for each mapped field.
+stale_after_secs = 60
+# Omit both settings for an anonymous broker.
+username = "${MQTT_USER}"
+password = "${MQTT_PASSWORD}"
+
+# Extract SoC in percent from {"soc": 50, "cells": [3210, 3220]}.
+[[models.example-bms.topics]]
+field = "battery_soc_pct"
+topic = "state"
+pointer = "/soc"
+
+# Reduce a cell-voltage array in mV to its minimum for cell monitoring.
+[[models.example-bms.topics]]
+field = "cell_mv_min"
+topic = "state"
+pointer = "/cells"
+agg = "min"

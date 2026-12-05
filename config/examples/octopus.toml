@@ -1,0 +1,43 @@
+# Full config for a site with Octopus flexibility and FoxESS Cloud.
+[[site]]
+id = "example-site"
+name = "Example flexibility site"
+
+[site.octopus]
+# Account credentials and supply identifiers are resolved for this site.
+api_key = "${OCTOPUS_API_KEY}"
+account_number = "${OCTOPUS_ACCOUNT_NUMBER}"
+supply_point = "${OCTOPUS_SUPPLY_POINT}"
+timezone = "Europe/London"
+
+# Safety semantics
+# dry_run suppresses automatic FoxESS scheduler writes. auto_join separately
+# permits live joins and bookings in the Octopus account, even during dry_run.
+# Keep auto_join false throughout a dry run to avoid real account commitments.
+# FoxESS groups contain only local times. Automatic groups can be written on
+# the event's local date while the event remains unexpired, and must fit
+# inside the event window. Joins and bookings have separate timing gates.
+dry_run = true
+auto_join = false
+
+# Optional force-charge limits. The default import cap is 16 kWh.
+charge_power_w = 3000.0
+target_soc_pct = 85.0
+free_import_cap_kwh = 16.0
+
+[site.octopus.actions]
+free_electricity = "force_charge"
+saving_session_turn_down = "no_action"
+saving_session_turn_up = "no_action"
+weekend_happy_hour = "no_action"
+
+[[inverter]]
+site = "example-site"
+id = "example-inverter"
+name = "Example inverter"
+manufacturer = "FoxESS"
+model = "Example model"
+[inverter.source]
+type = "foxess_cloud"
+device_sn = "EXAMPLE-FOXESS-SERIAL"
+api_key = "${FOXESS_API_KEY}"

@@ -1,0 +1,10 @@
+# Fragment. Add this [narrative] table to a full dashboard config.
+[narrative]
+# Start Ollama and pull the chosen model before opting in.
+enabled = false
+provider = "ollama"
+url = "http://127.0.0.1:11434"
+model = "replace-with-local-model"
+# Whole-request deadline in seconds and maximum generated tokens.
+timeout_secs = 60
+max_tokens = 800

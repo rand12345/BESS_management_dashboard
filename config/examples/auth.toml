@@ -1,0 +1,11 @@
+# Fragment. Overlay this [auth] table on minimal-sim.toml or another full config.
+# Copy users.toml.example to users.toml beside the resulting config to add RBAC
+# users and optional Cloudflare Access JWT verification. Admin access is based
+# on the network policy. Identity rows grant site_owner or read_only access.
+[auth]
+# Apply the CIDR and optional identity rules.
+mode = "network"
+# Replace this documentation-only IPv4 range with your administrative network.
+admin_cidrs = ["192.0.2.0/24"]
+# Enable only for a trusted Cloudflare Access proxy connecting over loopback.
+trust_loopback_proxy = false

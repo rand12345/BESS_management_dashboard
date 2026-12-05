@@ -1,0 +1,24 @@
+# Full config for a single inverter using the FoxESS Cloud Open API.
+[[site]]
+# Site identifier and display name.
+id = "example-site"
+name = "Example site"
+
+[[inverter]]
+# Attach this inverter to the site above.
+site = "example-site"
+# Device identifier and display metadata.
+id = "example-inverter"
+name = "Example inverter"
+manufacturer = "FoxESS"
+model = "Example model"
+
+[inverter.source]
+type = "foxess_cloud"
+# Replace the example serial and export the API key.
+device_sn = "EXAMPLE-FOXESS-SERIAL"
+api_key = "${FOXESS_API_KEY}"
+# Cloud polling is floored at 60 seconds.
+poll_ms = 60000
+# Use meter2 for an AC-coupled installation when meter 2 measures PV.
+pv_source = "strings"

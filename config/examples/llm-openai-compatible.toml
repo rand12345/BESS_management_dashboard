@@ -1,0 +1,11 @@
+# Fragment. Add this [narrative] table to a full dashboard config.
+[narrative]
+enabled = false
+provider = "openai_compatible"
+# Root URL of an OpenAI-compatible chat completions server.
+url = "http://127.0.0.1:1234"
+model = "replace-with-chat-model"
+# Omit api_key for a local server that allows anonymous requests.
+api_key = "${LLM_API_KEY}"
+timeout_secs = 60
+max_tokens = 800

@@ -1,0 +1,24 @@
+# Sidecar example. Copy this to users.toml beside your config.toml.
+# Use auth.toml for the main [auth] settings. Network mode grants admin from
+# configured peer CIDRs; a users.toml identity can grant scoped access only.
+
+# Optional Cloudflare Access JWT verification. The main config can also
+# provide [cf_access] and takes precedence. Omit it from both for CIDR-only access.
+[cf_access]
+# Team domain and application AUD are identifiers. Replace these placeholders.
+team_domain = "example.cloudflareaccess.com"
+aud = "example-application-audience"
+# Verify signed JWTs. The unverified loopback mode is for development only.
+trust_unverified_headers = false
+
+# A site owner can read and control the listed site.
+[[users]]
+email = "owner@example.invalid"
+role = "site_owner"
+sites = ["demo"]
+
+# A reader with "*" can view all sites.
+[[users]]
+email = "reader@example.invalid"
+role = "read_only"
+sites = ["*"]

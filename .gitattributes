@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.ps1 text !eol
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.db binary
+*.zip binary
+*.gz binary
+*.exe binary
