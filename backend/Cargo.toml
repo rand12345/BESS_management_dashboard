@@ -29,28 +29,28 @@ test = false
 
 [dependencies]
 tokio = { version = "1", features = ["full"] }
-axum = { version = "0.7", features = ["ws"] }
-tower-http = { version = "0.6", features = ["cors", "fs"] }
+axum = { version = "0.8", features = ["ws"] }
+tower-http = { version = "0.7", features = ["cors", "fs"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
-tokio-modbus = { version = "0.16", default-features = false, features = ["tcp", "tcp-server"] }
-rumqttc = "0.24"
+toml = "1.2"
+tokio-modbus = { version = "0.17", default-features = false, features = ["tcp", "tcp-server"] }
+rumqttc = "0.25"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-thiserror = "1"
+thiserror = "2"
 anyhow = "1"
 futures-util = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 async-trait = "0.1"
-md5 = "0.7"
+md5 = "0.8"
 chrono = "0.4.41"
-chrono-tz = "0.8.6"
-jsonwebtoken = "9"
+chrono-tz = "0.10.4"
+jsonwebtoken = "12"
 clap = { version = "4.5", features = ["derive", "env"] }
 directories = "6"
 tempfile = "3"
-rusqlite = { version = "0.38", features = ["backup", "bundled"] }
+rusqlite = { version = "0.43", features = ["backup", "bundled"] }
 rust-embed = { version = "8", features = ["mime-guess", "interpolate-folder-path", "debug-embed"], optional = true }
 
 [target.'cfg(windows)'.dependencies]
@@ -59,9 +59,9 @@ windows-service = "0.8"
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
-base64 = "0.22"
-rand = "0.8"
-rsa = { version = "0.9", default-features = false, features = ["std"] }
+base64 = "0.23"
+rand = "0.10"
+rsa = { version = "0.10", default-features = false, features = ["std"] }
 
 [profile.dev]
 opt-level = 0
